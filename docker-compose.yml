@@ -1,0 +1,54 @@
+# docker-compose-run.yml
+name: ainexlayer-production
+
+networks:
+  ainexlayer:
+    driver: bridge
+
+services:
+  ainexlayer:
+    container_name: ainexlayer-production
+    image: alakinfotech/ainexlayer:latest
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    volumes:
+      # Environment file
+      - "./.env:/app/server/.env"
+      # Data persistence
+      - "./data:/app/server/storage"
+      # License files
+      - "./keys:/app/server/keys"
+      # Hot directory for file processing
+      - "./hotdir:/app/collector/hotdir"
+      # Output directory
+      - "./outputs:/app/collector/outputs"
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - AINEXLAYER_RUNTIME=docker
+    env_file:
+      - .env
+    networks:
+      - ainexlayer
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/usr/local/bin/docker-healthcheck.sh"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+
+# Create the .env file first
+#cp docker/.env.example .env
+
+# Run the container
+#docker-compose -f docker-compose-run.yml up -d
+
+# View logs
+#docker-compose -f docker-compose-run.yml logs -f
+
+# Stop the container
+#docker-compose -f docker-compose-run.yml down
